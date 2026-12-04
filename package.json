@@ -159,7 +159,8 @@
   "jest": {
     "collectCoverage": true,
     "coverageReporters": [
-      "json"
+      "json",
+      "lcov"
     ],
     "collectCoverageFrom": [
       "src/**/*.ts"
