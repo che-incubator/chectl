@@ -131,7 +131,7 @@
     {
       "name": "eclipse-che-operator",
       "url": "https://github.com/eclipse-che/che-operator.git",
-      "ref": "0a1a3f1a7f27cf016409fb80765888edb22aa7f1"
+      "ref": "e27596da6befea4117d84b2e40a64f974ba40397"
     },
     {
       "name": "devworkspace-operator",
