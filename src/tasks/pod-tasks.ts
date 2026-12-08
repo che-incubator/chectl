@@ -306,7 +306,9 @@ export namespace PodTasks {
   async function getCheClusterFailState(namespace: string): Promise<FailState | undefined> {
     const kubeHelper = KubeClient.getInstance()
     const cheCluster = await kubeHelper.getCheCluster(namespace)
-    if (cheCluster?.status?.reason && cheCluster?.status?.message) {
+    // Only a terminal failure stops the deployment. 'InstallOrUpdateRetrying' means the operator
+    // hit a retryable error and will requeue on its own, so we keep waiting for the pods.
+    if (cheCluster?.status?.reason === 'InstallOrUpdateFailed' && cheCluster?.status?.message) {
       return cheCluster.status
     }
   }
