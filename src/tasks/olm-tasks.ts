@@ -13,11 +13,9 @@
 import { CheCtlContext, CliContext, EclipseCheContext } from '../context'
 import * as Listr from 'listr'
 import { KubeClient } from '../api/kube-client'
-import { getEmbeddedTemplatesDirectory, newListr, safeLoadFromYamlFile } from '../utils/utls'
-import * as path from 'node:path'
-import { loadYaml, V1Role, V1RoleBinding } from '@kubernetes/client-node'
+import { loadYaml } from '@kubernetes/client-node'
 import { CommonTasks } from './common-tasks'
-import { CHE_NAMESPACE_FLAG, CHE_OPERATOR_IMAGE_FLAG, CLUSTER_MONITORING_FLAG, DELETE_ALL_FLAG } from '../flags'
+import { CHE_OPERATOR_IMAGE_FLAG, DELETE_ALL_FLAG } from '../flags'
 import { EclipseChe } from './installers/eclipse-che/eclipse-che'
 import { DevWorkspace } from './installers/dev-workspace/dev-workspace'
 import { Che } from '../utils/che'
@@ -162,42 +160,6 @@ export namespace OlmTasks {
         } else {
           task.title = `${task.title}...[Exists]`
         }
-      },
-    }
-  }
-
-  export function getCreatePrometheusRBACTask(): Listr.ListrTask<any> {
-    const flags = CheCtlContext.getFlags()
-    return {
-      enabled: () => flags[CLUSTER_MONITORING_FLAG],
-      title: `Create ${EclipseChe.PROMETHEUS} RBAC`,
-      task: async (_ctx: any, _task: any) => {
-        const kubeHelper = KubeClient.getInstance()
-
-        const roleYamlFilePath = path.join(getEmbeddedTemplatesDirectory(), '..', 'resources', 'prometheus-role.yaml')
-        const role = safeLoadFromYamlFile(roleYamlFilePath) as V1Role
-
-        const roleBindingYamlFilePath = path.join(getEmbeddedTemplatesDirectory(), '..', 'resources', 'prometheus-role-binding.yaml')
-        const roleBinding = safeLoadFromYamlFile(roleBindingYamlFilePath) as V1RoleBinding
-
-        const tasks = newListr()
-        tasks.add(CommonTasks.getCreateOrUpdateResourceTask(
-          true,
-          'Role',
-          EclipseChe.PROMETHEUS,
-          () => kubeHelper.isRoleExist(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]),
-          () => kubeHelper.createRole(role, flags[CHE_NAMESPACE_FLAG]),
-          () => kubeHelper.replaceRole(role, flags[CHE_NAMESPACE_FLAG]),
-        ))
-        tasks.add(CommonTasks.getCreateOrUpdateResourceTask(
-          true,
-          'RoleBinding',
-          EclipseChe.PROMETHEUS,
-          () => kubeHelper.isRoleBindingExist(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]),
-          () => kubeHelper.createRoleBinding(roleBinding, flags[CHE_NAMESPACE_FLAG]),
-          () => kubeHelper.replaceRoleBinding(roleBinding, flags[CHE_NAMESPACE_FLAG]),
-        ))
-        return tasks
       },
     }
   }

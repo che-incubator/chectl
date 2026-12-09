@@ -40,8 +40,6 @@ import {
   CHE_OPERATOR_CR_YAML_FLAG,
   CHE_OPERATOR_IMAGE,
   CHE_OPERATOR_IMAGE_FLAG,
-  CLUSTER_MONITORING,
-  CLUSTER_MONITORING_FLAG,
   DEBUG,
   DEBUG_FLAG,
   DEVFILE_REGISTRY_URL,
@@ -132,7 +130,6 @@ export default class Deploy extends Command {
     [CATALOG_SOURCE_NAME_FLAG]: CATALOG_SOURCE_NAME,
     [CATALOG_SOURCE_NAMESPACE_FLAG]: CATALOG_SOURCE_NAMESPACE,
     [CATALOG_SOURCE_IMAGE_FLAG]: CATALOG_SOURCE_IMAGE,
-    [CLUSTER_MONITORING_FLAG]: CLUSTER_MONITORING,
     [TELEMETRY_FLAG]: TELEMETRY,
     [SKIP_KUBE_HEALTHZ_CHECK_FLAG]: SKIP_KUBE_HEALTHZ_CHECK,
   }
@@ -159,7 +156,7 @@ export default class Deploy extends Command {
 
     // Install tasks
     const installTasks = newListr()
-    installTasks.add(CommonTasks.getCreateNamespaceTask(flags[CHE_NAMESPACE_FLAG]!, getNamespaceLabels(flags)))
+    installTasks.add(CommonTasks.getCreateNamespaceTask(flags[CHE_NAMESPACE_FLAG]!, {}))
 
     if (!ctx[InfrastructureContext.IS_OPENSHIFT]) {
       installTasks.add(new CertManagerInstaller().getDeployTasks())
@@ -202,14 +199,6 @@ export default class Deploy extends Command {
 
     this.exit(0)
   }
-}
-
-function getNamespaceLabels(flags: any): any {
-  if (flags[CLUSTER_MONITORING_FLAG] && flags[PLATFORM_FLAG] === 'openshift') {
-    return { 'openshift.io/cluster-monitoring': 'true' }
-  }
-
-  return {}
 }
 
 export function checkK8sRequiredConfig(flags: any) {

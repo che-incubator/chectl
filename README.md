@@ -309,8 +309,7 @@ USAGE
     [--che-operator-cr-yaml <value>] [--che-operator-cr-patch-yaml <value>] [--workspace-pvc-storage-class-name <value>]
     [--skip-version-check] [--skip-cert-manager] [--skip-devworkspace-operator] [--auto-update] [--starting-csv <value>]
     [--package-manifest-name <value>] [--catalog-source-yaml <value> --olm-channel <value>] [--catalog-source-name
-    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ] [--cluster-monitoring]
-    [--skip-kubernetes-health-check]
+    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ] [--skip-kubernetes-health-check]
 
 FLAGS
   -b, --domain=<value>
@@ -372,10 +371,6 @@ FLAGS
 
   --che-operator-image=<value>
       Container image of the operator.
-
-  --cluster-monitoring
-      Enable cluster monitoring to scrape Eclipse Che metrics in Prometheus.
-      This parameter is used only when the platform is 'openshift'.
 
   --debug
       'Enables the debug mode for Eclipse Che server. To debug Eclipse Che server from localhost use 'server:debug'
@@ -866,11 +861,11 @@ This repo contains several [actions](https://github.com/eclipse-che/che-operator
 * [![PR](https://github.com/che-incubator/chectl/actions/workflows/pr-check.yml/badge.svg)](https://github.com/che-incubator/chectl/actions/workflows/pr-check.yml)
 * [![try in webIDE](https://github.com/che-incubator/chectl/actions/workflows/try-in-web-ide.yaml/badge.svg)](https://github.com/che-incubator/chectl/actions/workflows/try-in-web-ide.yaml)
 
-Downstream builds can be found at the link below, which is _internal to Red Hat_. Stable builds can be found by replacing the 3.x with a specific version like 3.2.  
+Downstream builds can be found at the link below, which is _internal to Red Hat_. Stable builds can be found by replacing the 3.x with a specific version like 3.2.
 
 * [dsc_3.x](https://main-jenkins-csb-crwqe.apps.ocp-c1.prod.psi.redhat.com/job/DS_CI/job/dsc_3.x)
 
-See also: 
+See also:
 * [operator_3.x](https://main-jenkins-csb-crwqe.apps.ocp-c1.prod.psi.redhat.com/job/DS_CI/job/operator_3.x/)
 * [operator-bundle_3.x](https://main-jenkins-csb-crwqe.apps.ocp-c1.prod.psi.redhat.com/job/DS_CI/job/operator-bundle_3.x/)
 
