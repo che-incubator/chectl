@@ -277,8 +277,8 @@ delete any Eclipse Che related resource
 
 ```
 USAGE
-  $ chectl server:delete [-h] [-n <value>] [--delete-devworkspace-operator] [--delete-namespace]
-    [--delete-user-namespace] [--skip-kubernetes-health-check] [-y | --batch]
+  $ chectl server:delete [-h] [-n <value>] [--delete-all] [--delete-namespace] [--skip-kubernetes-health-check] [-y
+    | --batch]
 
 FLAGS
   -h, --help                      Show CLI help.
@@ -286,10 +286,8 @@ FLAGS
   -y, --yes                       Automatic yes to prompts; assume "yes" as answer to all prompts and run
                                   non-interactively
   --batch                         Batch mode. Running a command without end user interaction.
-  --delete-devworkspace-operator  Indicates to delete Dev Workspace operator related resources
+  --delete-all                    Indicates to delete Eclipse Che and Dev Workspace related resources
   --delete-namespace              Indicates that a Eclipse Che namespace will be deleted as well
-  --delete-user-namespace         Indicates that all user namespaces, where Eclipse Che workspaces are running, will be
-                                  deleted as well
   --skip-kubernetes-health-check  Skip Kubernetes health check
 
 DESCRIPTION
@@ -311,8 +309,7 @@ USAGE
     [--che-operator-cr-yaml <value>] [--che-operator-cr-patch-yaml <value>] [--workspace-pvc-storage-class-name <value>]
     [--skip-version-check] [--skip-cert-manager] [--skip-devworkspace-operator] [--auto-update] [--starting-csv <value>]
     [--package-manifest-name <value>] [--catalog-source-yaml <value> --olm-channel <value>] [--catalog-source-name
-    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ]
-    [--skip-kubernetes-health-check]
+    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ] [--skip-kubernetes-health-check]
 
 FLAGS
   -b, --domain=<value>
