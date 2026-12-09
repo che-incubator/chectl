@@ -137,12 +137,6 @@ export const SKIP_VERSION_CHECK = Flags.boolean({
   default: false,
 })
 
-export const CLUSTER_MONITORING_FLAG = 'cluster-monitoring'
-export const CLUSTER_MONITORING = Flags.boolean({
-  description: 'Deprecated. Has no effect.',
-  hidden: true,
-})
-
 export const CHE_OPERATOR_IMAGE_FLAG = 'che-operator-image'
 export const CHE_OPERATOR_IMAGE = Flags.string({
   description: 'Container image of the operator.',
