@@ -309,7 +309,7 @@ USAGE
     [--che-operator-cr-yaml <value>] [--che-operator-cr-patch-yaml <value>] [--workspace-pvc-storage-class-name <value>]
     [--skip-version-check] [--skip-cert-manager] [--skip-devworkspace-operator] [--auto-update] [--starting-csv <value>]
     [--package-manifest-name <value>] [--catalog-source-yaml <value> --olm-channel <value>] [--catalog-source-name
-    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ] [--cluster-monitoring]
+    <value> --catalog-source-namespace <value> ] [--catalog-source-image <value> ]
     [--skip-kubernetes-health-check]
 
 FLAGS
@@ -372,10 +372,6 @@ FLAGS
 
   --che-operator-image=<value>
       Container image of the operator.
-
-  --cluster-monitoring
-      Enable cluster monitoring to scrape Eclipse Che metrics in Prometheus.
-      This parameter is used only when the platform is 'openshift'.
 
   --debug
       'Enables the debug mode for Eclipse Che server. To debug Eclipse Che server from localhost use 'server:debug'

@@ -139,9 +139,8 @@ export const SKIP_VERSION_CHECK = Flags.boolean({
 
 export const CLUSTER_MONITORING_FLAG = 'cluster-monitoring'
 export const CLUSTER_MONITORING = Flags.boolean({
-  default: false,
-  description: `Enable cluster monitoring to scrape ${EclipseChe.PRODUCT_NAME} metrics in Prometheus.
-                    This parameter is used only when the platform is 'openshift'.`,
+  description: 'Deprecated. Has no effect.',
+  hidden: true,
 })
 
 export const CHE_OPERATOR_IMAGE_FLAG = 'che-operator-image'
@@ -329,10 +328,6 @@ export function checkFlagsCompatability(flags: any) {
 
     if (flags[CATALOG_SOURCE_NAMESPACE_FLAG]) {
       throw new Error(`--${CATALOG_SOURCE_NAMESPACE_FLAG} can be provided only for OpenShift platform.`)
-    }
-
-    if (flags[CLUSTER_MONITORING_FLAG]) {
-      throw new Error(`--${CLUSTER_MONITORING_FLAG} can be provided only for OpenShift platform.`)
     }
   }
 }

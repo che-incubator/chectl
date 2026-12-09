@@ -36,7 +36,6 @@ export class EclipseCheOlmInstaller implements Installer {
         await this.addCommonInstallTasks(tasks)
 
         tasks.add(OlmTasks.getSetCustomEclipseCheOperatorImageTask())
-        tasks.add(OlmTasks.getCreatePrometheusRBACTask())
         tasks.add(OlmTasks.getFetchCheClusterSampleTask())
         tasks.add(CheClusterTasks.getCreateEclipseCheClusterTask())
         return tasks
