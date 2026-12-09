@@ -16,10 +16,10 @@ import {
   V1MutatingWebhookConfiguration, V1Role, V1RoleBinding, V1Service, V1ServiceAccount,
   V1ValidatingWebhookConfiguration,
 } from '@kubernetes/client-node'
-import { CommonTasks } from '../../common-tasks'
-import { EclipseChe } from './eclipse-che'
+import {CommonTasks} from '../../common-tasks'
+import {EclipseChe} from './eclipse-che'
 import * as fs from 'node:fs'
-import { V1Certificate } from '../../../api/types/cert-manager'
+import {V1Certificate} from '../../../api/types/cert-manager'
 import {
   CheCtlContext,
   CliContext, EclipseCheContext,
@@ -27,13 +27,13 @@ import {
   OperatorImageUpgradeContext,
 } from '../../../context'
 import * as path from 'node:path'
-import { KubeClient } from '../../../api/kube-client'
+import {KubeClient} from '../../../api/kube-client'
 import {
   CHE_NAMESPACE_FLAG,
   CHE_OPERATOR_IMAGE_FLAG,
 } from '../../../flags'
-import { getImageNameAndTag, isPartOfEclipseChe, newListr, safeLoadFromYamlFile } from '../../../utils/utls'
-import { ux } from '@oclif/core'
+import {getImageNameAndTag, isPartOfEclipseChe, newListr, safeLoadFromYamlFile} from '../../../utils/utls'
+import {ux} from '@oclif/core'
 
 /**
  * Copyright (c) 2019-2026 Red Hat, Inc.
@@ -376,28 +376,24 @@ export namespace EclipseCheTasks {
   export async function getDeleteClusterScopeObjectsTask(): Promise<Listr.ListrTask<any>> {
     const kubeHelper = KubeClient.getInstance()
     const ctx = CheCtlContext.get()
-    const flags = CheCtlContext.getFlags()
 
-    const deleteResources = [
-      () => kubeHelper.deleteValidatingWebhookConfiguration(EclipseChe.VALIDATING_WEBHOOK),
-      () => kubeHelper.deleteMutatingWebhookConfiguration(EclipseChe.MUTATING_WEBHOOK),
-    ]
+    const deleteResources = []
+
+    deleteResources.push(() => kubeHelper.deleteValidatingWebhookConfiguration(EclipseChe.VALIDATING_WEBHOOK))
+    deleteResources.push(() => kubeHelper.deleteMutatingWebhookConfiguration(EclipseChe.MUTATING_WEBHOOK))
 
     if (ctx[InfrastructureContext.IS_OPENSHIFT]) {
-      const checluster = await kubeHelper.getCheCluster(flags[CHE_NAMESPACE_FLAG])
+      deleteResources.push(() =>
+        kubeHelper.deleteClusterCustomObject('console.openshift.io', 'v1', 'consolelinks', EclipseChe.CONSOLE_LINK))
 
-      // ConsoleLink
-      deleteResources.push(() => kubeHelper.deleteClusterCustomObject('console.openshift.io', 'v1', 'consolelinks', EclipseChe.CONSOLE_LINK))
+      const oauthClients = await kubeHelper.listClusterCustomObject('oauth.openshift.io', 'v1', 'oauthclients', EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+      for (const oauthClient of oauthClients) {
+        deleteResources.push(() => kubeHelper.deleteClusterCustomObject('oauth.openshift.io', 'v1', 'oauthclients', oauthClient.metadata!.name))
+      }
 
-      // OAuthClient
-      const oAuthClientName = checluster?.spec?.networking?.auth?.oAuthClientName || `${flags[CHE_NAMESPACE_FLAG]}-client`
-      deleteResources.push(() => kubeHelper.deleteClusterCustomObject('oauth.openshift.io', 'v1', 'oauthclients', oAuthClientName))
-
-      // SCC
-      const sccName = checluster?.spec?.devEnvironments?.containerBuildConfiguration?.openShiftSecurityContextConstraint || 'container-build'
-      const scc = await kubeHelper.getClusterCustomObject('security.openshift.io', 'v1', 'securitycontextconstraints', sccName)
-      if (scc?.metadata?.labels?.['app.kubernetes.io/managed-by'] === `${EclipseChe.CHE_FLAVOR}-operator`) {
-        deleteResources.push(() => kubeHelper.deleteClusterCustomObject('security.openshift.io', 'v1', 'securitycontextconstraints', sccName))
+      const securityContextConstraints = await kubeHelper.listClusterCustomObject('security.openshift.io', 'v1', 'securitycontextconstraints', EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+      for (const scc of securityContextConstraints) {
+        deleteResources.push(() => kubeHelper.deleteClusterCustomObject('security.openshift.io', 'v1', 'securitycontextconstraints', scc.metadata!.name))
       }
     }
 
@@ -412,9 +408,19 @@ export namespace EclipseCheTasks {
 
   export function getDeleteNetworksTask(): Listr.ListrTask<any> {
     const kubeHelper = KubeClient.getInstance()
+    const ctx = CheCtlContext.get()
     const flags = CheCtlContext.getFlags()
-    return CommonTasks.getDeleteResourcesTask('Delete Networks',
-      [() => kubeHelper.deleteService(EclipseChe.OPERATOR_SERVICE, flags[CHE_NAMESPACE_FLAG])])
+
+    const deleteResources = []
+
+    if (ctx[InfrastructureContext.IS_OPENSHIFT]) {
+      deleteResources.push(() =>
+        kubeHelper.deleteNamespacedCustomObject('route.openshift.io', 'v1', 'routes', 'devworkspace-che-test', flags[CHE_NAMESPACE_FLAG]))
+    } else {
+      deleteResources.push(() => kubeHelper.deleteService(EclipseChe.OPERATOR_SERVICE, flags[CHE_NAMESPACE_FLAG]))
+    }
+
+    return CommonTasks.getDeleteResourcesTask('Delete Networks', deleteResources)
   }
 
   export async function getDeleteImageContentSourcePolicyTask(): Promise<Listr.ListrTask<any>> {
@@ -431,18 +437,15 @@ export namespace EclipseCheTasks {
 
     const deleteResources = []
 
-    let cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], 'app.kubernetes.io/part-of=che.eclipse.org,app.kubernetes.io/component=gateway-config')
+    const gatewayConfigSelector = 'app.kubernetes.io/part-of=che.eclipse.org,app.kubernetes.io/component=gateway-config'
+    let cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], gatewayConfigSelector)
     for (const cm of cms) {
       deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
     }
 
     if (!ctx[InfrastructureContext.IS_OPENSHIFT]) {
-      deleteResources.push(() => kubeHelper.deleteSecret(EclipseChe.OPERATOR_SERVICE_CERT_SECRET, flags[CHE_NAMESPACE_FLAG]), () => kubeHelper.deleteDeployment(EclipseChe.OPERATOR_DEPLOYMENT_NAME, flags[CHE_NAMESPACE_FLAG]))
-
-      const pods = await kubeHelper.listNamespacedPod(flags[CHE_NAMESPACE_FLAG], undefined, 'app.kubernetes.io/part-of=che.eclipse.org,app.kubernetes.io/component=che-create-tls-secret-job')
-      for (const pod of pods.items) {
-        deleteResources.push(() => kubeHelper.deletePod(pod.metadata!.name!, pod.metadata!.namespace!))
-      }
+      deleteResources.push(() => kubeHelper.deleteDeployment(EclipseChe.OPERATOR_DEPLOYMENT_NAME, flags[CHE_NAMESPACE_FLAG]))
+      deleteResources.push(() => kubeHelper.deleteSecret(EclipseChe.OPERATOR_SERVICE_CERT_SECRET, flags[CHE_NAMESPACE_FLAG]))
     }
 
     // Delete leader election related resources
@@ -450,26 +453,43 @@ export namespace EclipseCheTasks {
     for (const cm of cms) {
       const configMapName = cm.metadata!.name!
       if (configMapName.endsWith('org.eclipse.che')) {
-        deleteResources.push(() => kubeHelper.deleteConfigMap(configMapName, ctx[EclipseCheContext.OPERATOR_NAMESPACE]), () => kubeHelper.deleteLease(configMapName, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+        deleteResources.push(() => kubeHelper.deleteConfigMap(configMapName, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+        deleteResources.push(() => kubeHelper.deleteLease(configMapName, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
       }
     }
 
     return CommonTasks.getDeleteResourcesTask('Delete Workloads', deleteResources)
   }
 
-  export function getDeleteRbacTask(): Listr.ListrTask<any> {
+  export async function getDeleteRbacTask(): Promise<Listr.ListrTask<any>> {
     const kubeClient = KubeClient.getInstance()
     const ctx = CheCtlContext.get()
     const flags = CheCtlContext.getFlags()
 
     const deleteResources = []
-    if (ctx[InfrastructureContext.IS_OPENSHIFT]) {
-      deleteResources.push(() => kubeClient.deleteRole(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteRoleBinding(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteClusterRole(`${EclipseChe.CHE_FLAVOR}-user-container-build`), () => kubeClient.deleteClusterRole('dev-workspace-container-build'), () => kubeClient.deleteClusterRoleBinding('dev-workspace-container-build'), () => kubeClient.deleteRoleBinding(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteRoleBinding(`${EclipseChe.CHE_FLAVOR}-operator-service-auth-reader`, 'kube-system'))
-    } else {
-      deleteResources.push(() => kubeClient.deleteRole('che-operator', flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteRole('che-operator-leader-election', flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteRoleBinding('che-operator', flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteRoleBinding('che-operator-leader-election', flags[CHE_NAMESPACE_FLAG]), () => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-che-operator`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-che-operator`), () => kubeClient.deleteServiceAccount(EclipseChe.OPERATOR_SERVICE_ACCOUNT, flags[CHE_NAMESPACE_FLAG]))
+
+    const clusterRoleBindings = await kubeClient.listClusterRoleBindings(EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+    for (const clusterRoleBinding of clusterRoleBindings) {
+      deleteResources.push(() => kubeClient.deleteClusterRoleBinding(clusterRoleBinding.metadata!.name!))
     }
 
-    deleteResources.push(() => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-che-gateway`), () => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-che-dashboard`), () => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-namespaces-clusterrole`), () => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-clusterrole`), () => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-devworkspace-clusterrole`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-che-gateway`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-che-dashboard`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-namespaces-clusterrole`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-clusterrole`), () => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-cheworkspaces-devworkspace-clusterrole`))
+    const clusterRoles = await kubeClient.listClusterRoles(EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+    for (const clusterRole of clusterRoles) {
+      deleteResources.push(() => kubeClient.deleteClusterRole(clusterRole.metadata!.name!))
+    }
+
+    deleteResources.push(() => kubeClient.deleteRole('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+    deleteResources.push(() => kubeClient.deleteRoleBinding('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+
+    if (!ctx[InfrastructureContext.IS_OPENSHIFT]) {
+      deleteResources.push(() => kubeClient.deleteRole('che-operator', flags[CHE_NAMESPACE_FLAG]))
+      deleteResources.push(() => kubeClient.deleteRole('che-operator-leader-election', flags[CHE_NAMESPACE_FLAG]))
+      deleteResources.push(() => kubeClient.deleteRoleBinding('che-operator', flags[CHE_NAMESPACE_FLAG]))
+      deleteResources.push(() => kubeClient.deleteRoleBinding('che-operator-leader-election', flags[CHE_NAMESPACE_FLAG]))
+      deleteResources.push(() => kubeClient.deleteClusterRole(`${flags[CHE_NAMESPACE_FLAG]}-che-operator`))
+      deleteResources.push(() => kubeClient.deleteClusterRoleBinding(`${flags[CHE_NAMESPACE_FLAG]}-che-operator`))
+      deleteResources.push(() => kubeClient.deleteServiceAccount(EclipseChe.OPERATOR_SERVICE_ACCOUNT, flags[CHE_NAMESPACE_FLAG]))
+    }
 
     return CommonTasks.getDeleteResourcesTask('Delete RBAC', deleteResources)
   }

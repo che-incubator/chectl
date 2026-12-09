@@ -95,8 +95,9 @@ export class EclipseCheOlmInstaller implements Installer {
           ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
         tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
-        tasks.add(EclipseCheTasks.getDeleteRbacTask())
+        tasks.add(await EclipseCheTasks.getDeleteRbacTask())
         tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
+        tasks.add(EclipseCheTasks.getDeleteNetworksTask())
         if (!isCheFlavor()) {
           tasks.add(await EclipseCheTasks.getDeleteImageContentSourcePolicyTask())
         }

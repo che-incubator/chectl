@@ -568,6 +568,26 @@ export class KubeClient {
     }
   }
 
+  async listClusterRoles(labelSelector?: string): Promise<V1ClusterRole[]> {
+    const k8sRbacAuthApi = this.kubeConfig.makeApiClient(RbacAuthorizationV1Api)
+    try {
+      const response = await k8sRbacAuthApi.listClusterRole({ labelSelector })
+      return response.items
+    } catch (e: any) {
+      throw this.wrapK8sClientError(e)
+    }
+  }
+
+  async listClusterRoleBindings(labelSelector?: string): Promise<V1ClusterRoleBinding[]> {
+    const k8sRbacAuthApi = this.kubeConfig.makeApiClient(RbacAuthorizationV1Api)
+    try {
+      const response = await k8sRbacAuthApi.listClusterRoleBinding({ labelSelector })
+      return response.items
+    } catch (e: any) {
+      throw this.wrapK8sClientError(e)
+    }
+  }
+
   async getConfigMap(name: string, namespace: string): Promise<V1ConfigMap | undefined> {
     const k8sCoreApi = this.kubeConfig.makeApiClient(CoreV1Api)
     try {
@@ -1218,15 +1238,38 @@ export class KubeClient {
     return this.list(resourceAPIGroup, resourceAPIVersion, namespace, resourcePlural)
   }
 
-  async listClusterCustomObject(resourceAPIGroup: string, resourceAPIVersion: string, resourcePlural: string): Promise<any[]> {
-    return this.list(resourceAPIGroup, resourceAPIVersion, undefined, resourcePlural)
+  async deleteNamespacedCustomObject(
+    resourceAPIGroup: string,
+    resourceAPIVersion: string,
+    resourcePlural: string,
+    name: string,
+    namespace: string): Promise<void> {
+    const customObjectsApi = this.kubeConfig.makeApiClient(CustomObjectsApi)
+    try {
+      await customObjectsApi.deleteNamespacedCustomObject({
+        group: resourceAPIGroup,
+        version: resourceAPIVersion,
+        namespace,
+        plural: resourcePlural,
+        name,
+      })
+    } catch (e: any) {
+      if (e.code !== 404) {
+        throw this.wrapK8sClientError(e)
+      }
+    }
+  }
+
+  async listClusterCustomObject(resourceAPIGroup: string, resourceAPIVersion: string, resourcePlural: string, labelSelector?: string): Promise<any[]> {
+    return this.list(resourceAPIGroup, resourceAPIVersion, undefined, resourcePlural, labelSelector)
   }
 
   async list(
     resourceAPIGroup: string,
     resourceAPIVersion: string,
     namespace: string | undefined,
-    resourcePlural: string): Promise<any[]> {
+    resourcePlural: string,
+    labelSelector?: string): Promise<any[]> {
     let errMsg = ''
     const customObjectsApi = this.kubeConfig.makeApiClient(CustomObjectsApi)
 
@@ -1237,7 +1280,8 @@ export class KubeClient {
           const response = await customObjectsApi.listClusterCustomObject({
             group: resourceAPIGroup,
             version: resourceAPIVersion,
-            plural: resourcePlural
+            plural: resourcePlural,
+            labelSelector,
           })
           return (response as any).items ? (response as any).items : []
         } else {
@@ -1246,7 +1290,8 @@ export class KubeClient {
             group: resourceAPIGroup,
             version: resourceAPIVersion,
             namespace,
-            plural: resourcePlural
+            plural: resourcePlural,
+            labelSelector,
           })
           return (response as any).items ? (response as any).items : []
         }
