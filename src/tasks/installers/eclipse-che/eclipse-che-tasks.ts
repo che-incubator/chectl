@@ -481,6 +481,10 @@ export namespace EclipseCheTasks {
     deleteResources.push(() => kubeClient.deleteRole('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
     deleteResources.push(() => kubeClient.deleteRoleBinding('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
 
+    // legacy
+    deleteResources.push(() => kubeClient.deleteRole(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]))
+    deleteResources.push(() => kubeClient.deleteRoleBinding(EclipseChe.PROMETHEUS, flags[CHE_NAMESPACE_FLAG]))
+
     if (!ctx[InfrastructureContext.IS_OPENSHIFT]) {
       deleteResources.push(() => kubeClient.deleteRole('che-operator', flags[CHE_NAMESPACE_FLAG]))
       deleteResources.push(() => kubeClient.deleteRole('che-operator-leader-election', flags[CHE_NAMESPACE_FLAG]))
