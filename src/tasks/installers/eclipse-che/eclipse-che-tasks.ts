@@ -437,8 +437,23 @@ export namespace EclipseCheTasks {
 
     const deleteResources = []
 
+    const secrets = await kubeHelper.listSecrets(flags[CHE_NAMESPACE_FLAG], EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+    for (const secret of secrets) {
+      deleteResources.push(() => kubeHelper.deleteSecret(secret.metadata!.name!, secret.metadata!.namespace!))
+    }
+
+    let cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
+    for (const cm of cms) {
+      deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
+    }
+
     const gatewayConfigSelector = 'app.kubernetes.io/part-of=che.eclipse.org,app.kubernetes.io/component=gateway-config'
-    let cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], gatewayConfigSelector)
+    cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], gatewayConfigSelector)
+    for (const cm of cms) {
+      deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
+    }
+
+    cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
     for (const cm of cms) {
       deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
     }

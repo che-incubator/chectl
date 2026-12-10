@@ -610,6 +610,16 @@ export class KubeClient {
     }
   }
 
+  async listSecrets(namespace: string, labelSelector?: string): Promise<V1Secret[]> {
+    const k8sCoreApi = this.kubeConfig.makeApiClient(CoreV1Api)
+    try {
+      const response = await k8sCoreApi.listNamespacedSecret({namespace, labelSelector})
+      return response.items
+    } catch (e: any) {
+      throw this.wrapK8sClientError(e)
+    }
+  }
+
   async getConfigMapValue(name: string, namespace: string, key: string): Promise<string | undefined> {
     const k8sCoreApi = this.kubeConfig.makeApiClient(CoreV1Api)
     try {
