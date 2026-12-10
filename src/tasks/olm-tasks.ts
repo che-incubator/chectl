@@ -20,7 +20,7 @@ import {EclipseChe} from './installers/eclipse-che/eclipse-che'
 import {Che} from '../utils/che'
 
 export namespace OlmTasks {
-  export async function getDeleteSubscriptionAndCatalogSourceTask(packageName: string, csvPrefix: string, namespace: string): Promise<Listr.ListrTask<any>> {
+  export async function getDeleteSubscriptionAndCatalogSourceTask(packageName: string, csvPrefix: string, namespace: string, defaultCatalogSourceName :string): Promise<Listr.ListrTask<any>> {
     let title = 'Delete Subscription'
 
     const kubeHelper = KubeClient.getInstance()
@@ -40,10 +40,10 @@ export namespace OlmTasks {
         deleteResources.push(() => kubeHelper.deleteCatalogSource(subscription!.spec.source, subscription!.spec.sourceNamespace))
       }
     } else {
-      const catalogSource = await kubeHelper.getCatalogSource(EclipseChe.PRODUCT_ID, ctx[InfrastructureContext.OPENSHIFT_MARKETPLACE_NAMESPACE])
+      const catalogSource = await kubeHelper.getCatalogSource(defaultCatalogSourceName, ctx[InfrastructureContext.OPENSHIFT_MARKETPLACE_NAMESPACE])
       if (catalogSource) {
-        title = `${title} and CatalogSource ${EclipseChe.PRODUCT_ID}`
-        deleteResources.push(() => kubeHelper.deleteCatalogSource(EclipseChe.PRODUCT_ID, ctx[InfrastructureContext.OPENSHIFT_MARKETPLACE_NAMESPACE]))
+        title = `${title} and CatalogSource ${defaultCatalogSourceName}`
+        deleteResources.push(() => kubeHelper.deleteCatalogSource(defaultCatalogSourceName, ctx[InfrastructureContext.OPENSHIFT_MARKETPLACE_NAMESPACE]))
       }
     }
 

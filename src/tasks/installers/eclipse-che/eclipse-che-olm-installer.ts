@@ -89,6 +89,7 @@ export class EclipseCheOlmInstaller implements Installer {
           tasks.add(DevWorkspaceInstallerFactory.getInstaller().getDeleteTasks())
         }
 
+        tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
         tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
           EclipseChe.PACKAGE,
           EclipseChe.CSV_PREFIX,
@@ -96,7 +97,6 @@ export class EclipseCheOlmInstaller implements Installer {
         tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
         tasks.add(await EclipseCheTasks.getDeleteRbacTask())
-        tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
         tasks.add(EclipseCheTasks.getDeleteNetworksTask())
         if (!isCheFlavor()) {
           tasks.add(await EclipseCheTasks.getDeleteImageContentSourcePolicyTask())

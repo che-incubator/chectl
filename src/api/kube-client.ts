@@ -1860,23 +1860,6 @@ export class KubeClient {
     }
   }
 
-  async deleteOperator(name: string): Promise<void> {
-    const customObjectsApi = this.kubeConfig.makeApiClient(CustomObjectsApi)
-
-    try {
-      await customObjectsApi.deleteClusterCustomObject({
-        group: 'operators.coreos.com',
-        version: 'v1',
-        plural: 'operators',
-        name
-      })
-    } catch (e: any) {
-      if (e.code !== 404) {
-        throw this.wrapK8sClientError(e)
-      }
-    }
-  }
-
   async deleteLease(name: string, namespace: string): Promise<void> {
     const customObjectsApi = this.kubeConfig.makeApiClient(CustomObjectsApi)
 
