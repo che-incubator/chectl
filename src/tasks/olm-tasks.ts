@@ -10,7 +10,7 @@
  *   Red Hat, Inc. - initial API and implementation
  */
 
-import {CheCtlContext, CliContext, EclipseCheContext, InfrastructureContext} from '../context'
+import {CheCtlContext, CliContext, EclipseCheContext} from '../context'
 import * as Listr from 'listr'
 import {KubeClient} from '../api/kube-client'
 import {loadYaml} from '@kubernetes/client-node'
@@ -24,7 +24,6 @@ export namespace OlmTasks {
     let title = 'Delete Subscription'
 
     const kubeHelper = KubeClient.getInstance()
-    const ctx = CheCtlContext.get()
     const deleteResources = []
 
     // Subscription
