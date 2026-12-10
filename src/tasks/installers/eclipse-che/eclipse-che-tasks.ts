@@ -455,11 +455,6 @@ export namespace EclipseCheTasks {
       deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
     }
 
-    cms = await kubeHelper.listConfigMaps(flags[CHE_NAMESPACE_FLAG], EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
-    for (const cm of cms) {
-      deleteResources.push(() => kubeHelper.deleteConfigMap(cm.metadata!.name!, cm.metadata!.namespace!))
-    }
-
     if (!ctx[InfrastructureContext.IS_OPENSHIFT]) {
       deleteResources.push(() => kubeHelper.deleteDeployment(EclipseChe.OPERATOR_DEPLOYMENT_NAME, flags[CHE_NAMESPACE_FLAG]))
       deleteResources.push(() => kubeHelper.deleteSecret(EclipseChe.OPERATOR_SERVICE_CERT_SECRET, flags[CHE_NAMESPACE_FLAG]))
