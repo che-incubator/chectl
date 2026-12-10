@@ -91,4 +91,5 @@ export namespace EclipseChe {
   export const OPENVSX_SERVER_SELECTOR = `app.kubernetes.io/name=${CHE_FLAVOR},app.kubernetes.io/component=openvsx-server`
   export const OPENVSX_DATABASE_SELECTOR = `app.kubernetes.io/name=${CHE_FLAVOR},app.kubernetes.io/component=openvsx-database`
 
+  export const MANAGED_BY_OPERATOR_SELECTOR = `app.kubernetes.io/managed-by=${EclipseChe.CHE_FLAVOR}-operator,app.kubernetes.io/part-of=che.eclipse.org`
 }

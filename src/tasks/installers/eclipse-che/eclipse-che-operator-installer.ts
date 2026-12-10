@@ -105,11 +105,11 @@ export class EclipseCheOperatorInstaller implements Installer {
           tasks.add(DevWorkspaceInstallerFactory.getInstaller().getDeleteTasks())
         }
 
-        tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
+        tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(EclipseCheTasks.getDeleteNetworksTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
-        tasks.add(EclipseCheTasks.getDeleteRbacTask())
+        tasks.add(await EclipseCheTasks.getDeleteRbacTask())
         tasks.add(EclipseCheTasks.getDeleteCertificatesTask())
         return tasks
       },

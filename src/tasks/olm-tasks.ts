@@ -10,15 +10,14 @@
  *   Red Hat, Inc. - initial API and implementation
  */
 
-import { CheCtlContext, CliContext, EclipseCheContext } from '../context'
+import {CheCtlContext, CliContext, EclipseCheContext} from '../context'
 import * as Listr from 'listr'
-import { KubeClient } from '../api/kube-client'
-import { loadYaml } from '@kubernetes/client-node'
-import { CommonTasks } from './common-tasks'
-import { CHE_OPERATOR_IMAGE_FLAG, DELETE_ALL_FLAG } from '../flags'
-import { EclipseChe } from './installers/eclipse-che/eclipse-che'
-import { DevWorkspace } from './installers/dev-workspace/dev-workspace'
-import { Che } from '../utils/che'
+import {KubeClient} from '../api/kube-client'
+import {loadYaml} from '@kubernetes/client-node'
+import {CommonTasks} from './common-tasks'
+import {CHE_OPERATOR_IMAGE_FLAG} from '../flags'
+import {EclipseChe} from './installers/eclipse-che/eclipse-che'
+import {Che} from '../utils/che'
 
 export namespace OlmTasks {
   export async function getDeleteSubscriptionAndCatalogSourceTask(packageName: string, csvPrefix: string, namespace: string): Promise<Listr.ListrTask<any>> {
@@ -48,19 +47,6 @@ export namespace OlmTasks {
     }
 
     return CommonTasks.getDeleteResourcesTask(title, deleteResources)
-  }
-
-  export function getDeleteOperatorsTask(): Listr.ListrTask<any> {
-    const kubeHelper = KubeClient.getInstance()
-    const ctx = CheCtlContext.get()
-    const flags = CheCtlContext.getFlags()
-
-    const deleteResources = [() => kubeHelper.deleteOperator(`${EclipseChe.PACKAGE}.${ctx[EclipseCheContext.OPERATOR_NAMESPACE]}`)]
-    if (flags[DELETE_ALL_FLAG]) {
-      deleteResources.push(() => kubeHelper.deleteOperator(`${DevWorkspace.PACKAGE}.${ctx[EclipseCheContext.OPERATOR_NAMESPACE]}`))
-    }
-
-    return CommonTasks.getDeleteResourcesTask('Delete Operators', deleteResources)
   }
 
   export function getCreateSubscriptionTask(

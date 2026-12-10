@@ -56,16 +56,10 @@ export class EclipseCheOlmInstaller implements Installer {
 
         if (ctx[EclipseCheContext.CREATE_CATALOG_SOURCE_AND_SUBSCRIPTION]) {
           if (!flags[SKIP_DEV_WORKSPACE_FLAG]) {
-            tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-              DevWorkspace.PACKAGE,
-              DevWorkspace.CSV_PREFIX,
-              ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+            tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(DevWorkspace.PACKAGE, DevWorkspace.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
           }
 
-          tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-            EclipseChe.PACKAGE,
-            EclipseChe.CSV_PREFIX,
-            ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+          tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(EclipseChe.PACKAGE, EclipseChe.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
 
           await this.addCommonInstallTasks(tasks)
         }
@@ -89,19 +83,16 @@ export class EclipseCheOlmInstaller implements Installer {
           tasks.add(DevWorkspaceInstallerFactory.getInstaller().getDeleteTasks())
         }
 
-        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-          EclipseChe.PACKAGE,
-          EclipseChe.CSV_PREFIX,
-          ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+        tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
+        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(EclipseChe.PACKAGE, EclipseChe.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
         tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
-        tasks.add(EclipseCheTasks.getDeleteRbacTask())
-        tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
+        tasks.add(await EclipseCheTasks.getDeleteRbacTask())
+        tasks.add(EclipseCheTasks.getDeleteNetworksTask())
         if (!isCheFlavor()) {
           tasks.add(await EclipseCheTasks.getDeleteImageContentSourcePolicyTask())
         }
 
-        tasks.add(OlmTasks.getDeleteOperatorsTask())
         return tasks
       },
     }
