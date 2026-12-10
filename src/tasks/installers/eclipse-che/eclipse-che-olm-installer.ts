@@ -13,7 +13,7 @@
 import Listr = require('listr')
 import { Installer } from '../installer'
 import {
-  CheCtlContext, DevWorkspaceContext, EclipseCheContext,
+  CheCtlContext, EclipseCheContext,
 } from '../../../context'
 import { EclipseCheTasks } from './eclipse-che-tasks'
 import { EclipseChe } from './eclipse-che'
