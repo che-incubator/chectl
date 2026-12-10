@@ -56,18 +56,10 @@ export class EclipseCheOlmInstaller implements Installer {
 
         if (ctx[EclipseCheContext.CREATE_CATALOG_SOURCE_AND_SUBSCRIPTION]) {
           if (!flags[SKIP_DEV_WORKSPACE_FLAG]) {
-            tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-              DevWorkspace.PACKAGE,
-              DevWorkspace.CSV_PREFIX,
-              ctx[EclipseCheContext.OPERATOR_NAMESPACE],
-              ctx[DevWorkspaceContext.CATALOG_SOURCE_NAME]))
+            tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(DevWorkspace.PACKAGE, DevWorkspace.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
           }
 
-          tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-            EclipseChe.PACKAGE,
-            EclipseChe.CSV_PREFIX,
-            ctx[EclipseCheContext.OPERATOR_NAMESPACE],
-            ctx[EclipseCheContext.CATALOG_SOURCE_NAME]))
+          tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(EclipseChe.PACKAGE, EclipseChe.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
 
           await this.addCommonInstallTasks(tasks)
         }
@@ -92,11 +84,7 @@ export class EclipseCheOlmInstaller implements Installer {
         }
 
         tasks.add(EclipseCheTasks.getDeleteEclipseCheResourcesTask())
-        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
-          EclipseChe.PACKAGE,
-          EclipseChe.CSV_PREFIX,
-          ctx[EclipseCheContext.OPERATOR_NAMESPACE],
-          ctx[EclipseCheContext.CATALOG_SOURCE_NAME]))
+        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(EclipseChe.PACKAGE, EclipseChe.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
         tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
         tasks.add(await EclipseCheTasks.getDeleteRbacTask())
