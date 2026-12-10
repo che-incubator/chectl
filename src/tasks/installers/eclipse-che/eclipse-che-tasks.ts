@@ -376,6 +376,7 @@ export namespace EclipseCheTasks {
   export async function getDeleteClusterScopeObjectsTask(): Promise<Listr.ListrTask<any>> {
     const kubeHelper = KubeClient.getInstance()
     const ctx = CheCtlContext.get()
+    const flags = CheCtlContext.getFlags()
 
     const deleteResources = []
 
@@ -390,6 +391,7 @@ export namespace EclipseCheTasks {
       for (const oauthClient of oauthClients) {
         deleteResources.push(() => kubeHelper.deleteClusterCustomObject('oauth.openshift.io', 'v1', 'oauthclients', oauthClient.metadata!.name))
       }
+      deleteResources.push(() => kubeHelper.deleteClusterCustomObject('oauth.openshift.io', 'v1', 'oauthclients', `${flags[CHE_NAMESPACE_FLAG]}-client`))
 
       const securityContextConstraints = await kubeHelper.listClusterCustomObject('security.openshift.io', 'v1', 'securitycontextconstraints', EclipseChe.MANAGED_BY_OPERATOR_SELECTOR)
       for (const scc of securityContextConstraints) {
@@ -492,6 +494,10 @@ export namespace EclipseCheTasks {
     for (const clusterRole of clusterRoles) {
       deleteResources.push(() => kubeClient.deleteClusterRole(clusterRole.metadata!.name!))
     }
+
+    deleteResources.push(() => kubeClient.deleteClusterRole(`${EclipseChe.PRODUCT_ID}-edit`))
+    deleteResources.push(() => kubeClient.deleteClusterRole(`${EclipseChe.PRODUCT_ID}-view`))
+    deleteResources.push(() => kubeClient.deleteRoleBinding(`${EclipseChe.CHE_FLAVOR}-operator-service-auth-reader`, 'kube-system'))
 
     deleteResources.push(() => kubeClient.deleteRole('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
     deleteResources.push(() => kubeClient.deleteRoleBinding('devworkspace-prometheus', ctx[EclipseCheContext.OPERATOR_NAMESPACE]))

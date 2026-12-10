@@ -102,7 +102,6 @@ export class EclipseCheOlmInstaller implements Installer {
           tasks.add(await EclipseCheTasks.getDeleteImageContentSourcePolicyTask())
         }
 
-        tasks.add(OlmTasks.getDeleteOperatorsTask())
         return tasks
       },
     }
