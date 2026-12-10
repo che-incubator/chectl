@@ -13,7 +13,7 @@
 import Listr = require('listr')
 import { Installer } from '../installer'
 import {
-  CheCtlContext, EclipseCheContext,
+  CheCtlContext, DevWorkspaceContext, EclipseCheContext,
 } from '../../../context'
 import { EclipseCheTasks } from './eclipse-che-tasks'
 import { EclipseChe } from './eclipse-che'
@@ -59,13 +59,15 @@ export class EclipseCheOlmInstaller implements Installer {
             tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
               DevWorkspace.PACKAGE,
               DevWorkspace.CSV_PREFIX,
-              ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+              ctx[EclipseCheContext.OPERATOR_NAMESPACE],
+              ctx[DevWorkspaceContext.CATALOG_SOURCE_NAME]))
           }
 
           tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
             EclipseChe.PACKAGE,
             EclipseChe.CSV_PREFIX,
-            ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+            ctx[EclipseCheContext.OPERATOR_NAMESPACE],
+            ctx[EclipseCheContext.CATALOG_SOURCE_NAME]))
 
           await this.addCommonInstallTasks(tasks)
         }
@@ -93,7 +95,8 @@ export class EclipseCheOlmInstaller implements Installer {
         tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
           EclipseChe.PACKAGE,
           EclipseChe.CSV_PREFIX,
-          ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+          ctx[EclipseCheContext.OPERATOR_NAMESPACE],
+          ctx[EclipseCheContext.CATALOG_SOURCE_NAME]))
         tasks.add(await EclipseCheTasks.getDeleteClusterScopeObjectsTask())
         tasks.add(await EclipseCheTasks.getDeleteWorkloadsTask())
         tasks.add(await EclipseCheTasks.getDeleteRbacTask())

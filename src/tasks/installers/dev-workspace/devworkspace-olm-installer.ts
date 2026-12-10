@@ -58,7 +58,11 @@ export class DevWorkspaceOlmInstaller implements Installer {
         const tasks = newListr()
         tasks.add(DevWorkspacesTasks.getDeleteWebhooksTask())
         tasks.add(DevWorkspacesTasks.getDeleteCustomResourcesTasks())
-        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(DevWorkspace.PACKAGE, DevWorkspace.CSV_PREFIX, ctx[EclipseCheContext.OPERATOR_NAMESPACE]))
+        tasks.add(await OlmTasks.getDeleteSubscriptionAndCatalogSourceTask(
+          DevWorkspace.PACKAGE,
+          DevWorkspace.CSV_PREFIX,
+          ctx[EclipseCheContext.OPERATOR_NAMESPACE],
+          ctx[DevWorkspaceContext.CATALOG_SOURCE_NAME]))
         tasks.add(await DevWorkspacesTasks.getDeleteWorkloadsTask())
         tasks.add(DevWorkspacesTasks.getDeleteServicesTask())
         tasks.add(DevWorkspacesTasks.getDeleteRbacTask())
