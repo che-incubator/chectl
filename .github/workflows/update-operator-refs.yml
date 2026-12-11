@@ -34,6 +34,9 @@ jobs:
       - name: Prepare pull request body
         env:
           CHANGES_FILE: ${{ runner.temp }}/operator-changes.tsv
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body.md
+          WORKFLOW_NAME: ${{ github.workflow }}
+          WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
             echo "### What does this PR do?"
@@ -46,8 +49,8 @@ jobs:
               done < "${CHANGES_FILE}"
             fi
             echo
-            echo "Created automatically by the [${{ github.workflow }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow."
-          } > ${{ runner.temp }}/pr-body.md
+            echo "Created automatically by the [${WORKFLOW_NAME}](${WORKFLOW_RUN_URL}) workflow."
+          } > "${PR_BODY_FILE}"
       - name: Create pull request
         uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
         with:

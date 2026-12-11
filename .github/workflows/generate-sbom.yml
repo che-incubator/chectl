@@ -11,6 +11,7 @@
 #
 
 name: Generate SBOM
+run-name: Generate SBOM for ${{ github.event.release.tag_name || inputs.version }}
 
 on:
   release:
@@ -42,8 +43,11 @@ jobs:
     steps:
       - name: Extract version
         id: version
+        env:
+          RELEASE_TAG_NAME: ${{ github.event_name == 'release' && github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${{ github.event_name == 'release' && github.event.release.tag_name || github.event.inputs.version }}"
+          VERSION="${RELEASE_TAG_NAME:-${INPUT_VERSION}}"
           echo "PROJECT_VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "Product version: $VERSION"
 
@@ -66,11 +70,11 @@ jobs:
 
       - name: Install cdxgen
         run: |
-          npm install -g @cyclonedx/cdxgen@${{ env.CDXGEN_VERSION }}
+          npm install -g @cyclonedx/cdxgen@${CDXGEN_VERSION}
 
       - name: Generate SBOM
         run: |
-          cdxgen -r -o ${{ env.PRODUCT_PATH }}/bom.json --deep
+          cdxgen -r -o ${PRODUCT_PATH}/bom.json --deep
 
       - name: Upload SBOM as artifact
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0

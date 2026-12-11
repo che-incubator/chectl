@@ -11,6 +11,7 @@
 #
 
 name: Release - generate release and push artifacts to github pages (after PR approved)
+run-name: Build and publish chectl for ${{ github.ref_name }} @ ${{ github.sha }}
 on:
   # Trigger the workflow on push only for the main and 7.y.x branches
   push:
@@ -53,19 +54,24 @@ jobs:
       - name: Run unit tests
         run: yarn test
       - name: Pack chectl
+        env:
+          ACTOR: ${{ github.actor }}
+          CHECTL_VERSION: ${{ steps.TAG_SHA.outputs.chectl_version }}
+          GH_TAG: ${{ steps.TAG_SHA.outputs.gh_tag }}
+          SHORT_SHA1: ${{ steps.TAG_SHA.outputs.short_sha1 }}
         run: |
-          git config --local user.name ${{ github.actor }}
+          git config --local user.name "${ACTOR}"
 
-          sed -i  "0,/\"version\":\ \"\(.*\)\",/s/\"version\":\ \"\(.*\)\",/\"version\":\ \"${{ steps.TAG_SHA.outputs.chectl_version }}\",/" package.json
+          sed -i  "0,/\"version\":\ \"\(.*\)\",/s/\"version\":\ \"\(.*\)\",/\"version\":\ \"${CHECTL_VERSION}\",/" package.json
           sed -i "s/development: true/development: false/" bin/run
-          git tag ${{ steps.TAG_SHA.outputs.gh_tag }}
+          git tag "${GH_TAG}"
 
           TARGETS=linux-arm64,linux-arm,linux-x64,linux-s390x,linux-ppc64le,darwin-x64,darwin-arm64,win32-x64,win32-x86
           yarn prepack && yarn pack-binaries --targets=$TARGETS && ./repack.sh
 
           # Rename binaries to remove the sha1 from their names
           for file in ./dist/repacked/*; do
-            mv "$file" "${file/-v${{ steps.TAG_SHA.outputs.chectl_version }}-${{ steps.TAG_SHA.outputs.short_sha1 }}/}"
+            mv "$file" "${file/-v${CHECTL_VERSION}-${SHORT_SHA1}/}"
           done
       - name: Create Release and push artifacts
         uses: softprops/action-gh-release@v1
