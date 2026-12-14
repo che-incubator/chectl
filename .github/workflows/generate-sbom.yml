@@ -44,12 +44,10 @@ jobs:
       - name: Extract version
         id: version
         env:
-          RELEASE_TAG_NAME: ${{ github.event_name == 'release' && github.event.release.tag_name }}
-          INPUT_VERSION: ${{ inputs.version }}
+          VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
         run: |
-          VERSION="${RELEASE_TAG_NAME:-${INPUT_VERSION}}"
-          echo "PROJECT_VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "Product version: $VERSION"
+          echo "PROJECT_VERSION=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Product version: ${VERSION}"
 
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
