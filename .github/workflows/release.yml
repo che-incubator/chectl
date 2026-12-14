@@ -12,6 +12,7 @@
 
 # This Workflow performs a full release of chectl
 name: Release - create pull request for upcoming release
+run-name: Release chectl ${{ inputs.version }} on ${{ github.ref_name }}
 on:
   workflow_dispatch:
     inputs:
@@ -35,6 +36,23 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.CHE_INCUBATOR_BOT_GITHUB_TOKEN }}
+      - name: Display release parameters
+        env:
+          VERSION: ${{ inputs.version }}
+          DWO_VERSION: ${{ inputs.devworkspaceOperatorVersion }}
+          FORCE_RECREATE_TAGS: ${{ inputs.forceRecreateTags }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          TRIGGERED_BY: ${{ github.actor }}
+        run: |
+          echo "=== Release Parameters ==="
+          echo "Version: ${VERSION}"
+          echo "DevWorkspace Operator version: ${DWO_VERSION}"
+          echo "Force recreate tags: ${FORCE_RECREATE_TAGS}"
+          echo "Branch: ${REF_NAME}"
+          echo "Commit SHA: ${COMMIT_SHA}"
+          echo "Triggered by: ${TRIGGERED_BY}"
+          echo "=========================="
       - name: Set up environment
         run: |
           sudo apt-get update -y || true
@@ -45,10 +63,11 @@ jobs:
         with:
           node-version: 22
       - name: Check existing tags
+        env:
+          RECREATE_TAGS: ${{ inputs.forceRecreateTags }}
+          VERSION: ${{ inputs.version }}
         run: |
           set +e
-          RECREATE_TAGS=${{ github.event.inputs.forceRecreateTags }}
-          VERSION=${{ github.event.inputs.version }}
           EXISTING_TAG=$(git ls-remote --exit-code origin refs/tags/${VERSION})
           if [[ -n ${EXISTING_TAG} ]]; then
             if [[ ${RECREATE_TAGS} == "true" ]]; then
@@ -63,16 +82,18 @@ jobs:
             echo "[INFO] No existing tags detected for $VERSION"
           fi
       - name: Run make-release.sh script (commit changes, create branch, create PR)
+        env:
+          GITHUB_TOKEN: ${{ secrets.CHE_INCUBATOR_BOT_GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          DWO_VERSION: ${{ inputs.devworkspaceOperatorVersion }}
         run: |
           # since we're using Bazko' token below to generate PRs, should also make tags/branches/commits by same owner
           # see https://github.com/che-incubator/chectl/settings/secrets/actions for the token used
           git config --global user.name "Anatolii Bazko"
           git config --global user.email "abazko@redhat.com"
-          export GITHUB_TOKEN=${{ secrets.CHE_INCUBATOR_BOT_GITHUB_TOKEN }}
-          DWO_VERSION=${{ github.event.inputs.devworkspaceOperatorVersion }}
           if [[ -z ${DWO_VERSION} ]]; then
-            ./make-release.sh --version ${{ github.event.inputs.version }}
+            ./make-release.sh --version "${VERSION}"
           else
-            ./make-release.sh --version ${{ github.event.inputs.version }} --devworkspace-operator-version ${DWO_VERSION}
+            ./make-release.sh --version "${VERSION}" --devworkspace-operator-version "${DWO_VERSION}"
           fi
 
