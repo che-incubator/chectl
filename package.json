@@ -1,7 +1,7 @@
 {
   "name": "chectl",
   "description": "Eclipse Che CLI",
-  "version": "0.0.2",
+  "version": "7.126.0",
   "author": "Mario Loriedo @l0rd",
   "bin": "./bin/run",
   "bugs": "https://github.com/che-incubator/chectl/issues",
@@ -131,12 +131,12 @@
     {
       "name": "eclipse-che-operator",
       "url": "https://github.com/eclipse-che/che-operator.git",
-      "ref": "5383d2c90348956f7f839a8575b31b0c4a0aa24e"
+      "ref": "7.126.0"
     },
     {
       "name": "devworkspace-operator",
       "url": "https://github.com/devfile/devworkspace-operator.git",
-      "ref": "b29e9a2d0578ed6fd6edfa49f1f2aa3f46eaa628"
+      "ref": "v1.1.1"
     }
   ],
   "scripts": {
