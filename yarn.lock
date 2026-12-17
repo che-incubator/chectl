@@ -4454,7 +4454,7 @@ __metadata:
     axios: "npm:^1.20.0"
     chai: "npm:^4.5.0"
     cli-ux: "npm:^6.0.9"
-    command-exists: "npm:^1.2.9"
+    command-exists: "npm:^1.2.10"
     eslint: "npm:10.11.0"
     eslint-config-oclif: "npm:^3.1.0"
     eslint-config-oclif-typescript: "npm:^1.0.3"
@@ -4878,10 +4878,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"command-exists@npm:^1.2.9":
-  version: 1.2.9
-  resolution: "command-exists@npm:1.2.9"
-  checksum: 10c0/75040240062de46cd6cd43e6b3032a8b0494525c89d3962e280dde665103f8cc304a8b313a5aa541b91da2f5a9af75c5959dc3a77893a2726407a5e9a0234c16
+"command-exists@npm:^1.2.10":
+  version: 1.2.10
+  resolution: "command-exists@npm:1.2.10"
+  checksum: 10c0/8d57248a970a1c38911dee93c97a67ddf4806790205c2d88385680b2fc169fa2459f28aaa4e2fc95051ed70ec91e42c15b790cad0fd9c84e4dc1afd3c0e99bb6
   languageName: node
   linkType: hard
 
