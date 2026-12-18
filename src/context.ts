@@ -10,7 +10,8 @@
  *   Red Hat, Inc. - initial API and implementation
  */
 
-import { ApisApi, CustomObjectsApi, KubeConfig } from '@kubernetes/client-node'
+import { ApisApi, CustomObjectsApi } from '@kubernetes/client-node'
+import { loadDefaultKubeConfig } from './utils/proxy'
 import * as os from 'node:os'
 import * as path from 'node:path'
 
@@ -307,8 +308,7 @@ export namespace CheCtlContext {
   }
 
   async function IsAPIGroupSupported(name: string, version?: string): Promise<boolean> {
-    const kubeConfig = new KubeConfig()
-    kubeConfig.loadFromDefault()
+    const kubeConfig = loadDefaultKubeConfig()
 
     const k8sCoreApi = kubeConfig.makeApiClient(ApisApi)
     const res = await k8sCoreApi.getAPIVersions()
@@ -325,8 +325,7 @@ export namespace CheCtlContext {
   }
 
   async function getCatalogSource(name: string, namespace: string): Promise<CatalogSource | undefined> {
-    const kubeConfig = new KubeConfig()
-    kubeConfig.loadFromDefault()
+    const kubeConfig = loadDefaultKubeConfig()
 
     const customObjectsApi = kubeConfig.makeApiClient(CustomObjectsApi)
     try {
@@ -348,8 +347,7 @@ export namespace CheCtlContext {
   }
 
   async function findCheClusterNamespace(): Promise<string | undefined> {
-    const kubeConfig = new KubeConfig()
-    kubeConfig.loadFromDefault()
+    const kubeConfig = loadDefaultKubeConfig()
 
     try {
       const customObjectsApi = kubeConfig.makeApiClient(CustomObjectsApi)
