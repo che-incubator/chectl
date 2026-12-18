@@ -30,7 +30,7 @@ import {
 import { CheTasks } from '../../tasks/che-tasks'
 import { EclipseCheInstallerFactory } from '../../tasks/installers/eclipse-che/eclipse-che-installer-factory'
 import { CommonTasks } from '../../tasks/common-tasks'
-import { KubeConfig } from '@kubernetes/client-node'
+import { loadDefaultKubeConfig } from '../../utils/proxy'
 import { EclipseChe } from '../../tasks/installers/eclipse-che/eclipse-che'
 import { getCommandSuccessMessage, notifyCommandCompletedSuccessfully, wrapCommandError } from '../../utils/command-utils'
 import { newListr } from '../../utils/utls'
@@ -83,8 +83,7 @@ export default class Delete extends Command {
   }
 
   async isDeletionConfirmed(flags: any): Promise<boolean> {
-    const kubeConfig = new KubeConfig()
-    kubeConfig.loadFromDefault()
+    const kubeConfig = loadDefaultKubeConfig()
 
     const cluster = kubeConfig.getCurrentCluster()
     if (!cluster) {
