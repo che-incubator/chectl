@@ -200,6 +200,13 @@ describe('Proxy env helper', () => {
       expect(shouldProxy('https://[2001:db8::3]:6443')).to.be.true
     })
 
+    it('matches IPv6 entries regardless of how the address is written', () => {
+      process.env.no_proxy = '2001:db8:0:0:0:0:0:1,[2001:DB8:0::2]:6443'
+      expect(shouldProxy('https://[2001:db8::1]:6443')).to.be.false
+      expect(shouldProxy('https://[2001:db8::2]:6443')).to.be.false
+      expect(shouldProxy('https://[2001:db8::3]:6443')).to.be.true
+    })
+
     it('matches IP addresses exactly, without suffix matching', () => {
       process.env.no_proxy = '2.3,10.1.2.3'
       expect(shouldProxy('https://10.1.2.3:6443')).to.be.false

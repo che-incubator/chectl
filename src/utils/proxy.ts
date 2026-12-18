@@ -174,7 +174,16 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
   }
 
   if (hostFamily) {
-    return host === entryHost
+    // Compare as addresses, not strings: URL parsing compresses the target's
+    // IPv6 address, while the entry may be written in expanded form.
+    const entryFamily = ipFamily(entryHost)
+    if (!entryFamily) {
+      return false
+    }
+
+    const address = new net.BlockList()
+    address.addAddress(entryHost, entryFamily)
+    return address.check(host, hostFamily)
   }
 
   entryHost = entryHost.replace(/^\*?\./, '')
@@ -187,7 +196,7 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
  * - http targets:  http_proxy
  */
 export function readProxyEnv(targetProtocol = 'https:'): string | undefined {
-  const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy', 'http_proxy']
+  const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy']
   for (const name of names) {
     const value = readEnv(name)
     if (value) {
