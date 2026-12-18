@@ -120,7 +120,7 @@ export class KubeClient {
     // user's credentials, since auth is handled in requestKubeHealthz.
     const probeConfig = new KubeConfig()
 
-    probeConfig.clusters = [{...cluster, skipTLSVerify: true}]
+    probeConfig.clusters = [{...cluster, name: 'healthz', skipTLSVerify: true}]
 
     // A user with no credentials: the probe sends its own Authorization header.
     probeConfig.users = [{name: 'healthz'}]
@@ -142,6 +142,7 @@ export class KubeClient {
         // rules differ from ours (no http_proxy fallback for https, no CIDR,
         // no loopback bypass) and it ignores the kubeconfig proxy-url.
         proxy: false,
+        timeout: 30_000,
         ...await this.getHealthzAgents(currentCluster),
       }
 
