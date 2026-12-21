@@ -196,7 +196,7 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
  * - http targets:  http_proxy
  */
 export function readProxyEnv(targetProtocol = 'https:'): string | undefined {
-  const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy']
+  const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy', 'http_proxy']
   for (const name of names) {
     const value = readEnv(name)
     if (value) {
