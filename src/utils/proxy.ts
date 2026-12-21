@@ -50,7 +50,7 @@ export function applyProxyToKubeConfig(kubeConfig: KubeConfig, clusterName?: str
 
   const proxyUrl = getProxyUrlFor(cluster.server)
   if (proxyUrl) {
-    kubeConfig.clusters = kubeConfig.clusters.map(c => c === cluster ? { ...c, proxyUrl } : c)
+    kubeConfig.clusters = kubeConfig.clusters.map(c => c.name === cluster.name ? { ...c, proxyUrl } : c)
   }
 }
 
@@ -59,6 +59,11 @@ export function applyProxyToKubeConfig(kubeConfig: KubeConfig, clusterName?: str
  * https_proxy/http_proxy and no_proxy. Returns undefined when
  * the request must go directly: no proxy configured, the target is
  * loopback or matches no_proxy.
+ *
+ * @throws Error when the proxy that applies to the target is not a usable
+ * http(s) proxy URL, so a typo does not silently send traffic directly.
+ * The message names the variable but never includes its value, which may
+ * carry credentials.
  */
 export function getProxyUrlFor(url: string): string | undefined {
   let target: URL
@@ -73,7 +78,15 @@ export function getProxyUrlFor(url: string): string | undefined {
     return undefined
   }
 
-  return normalizeProxyUrl(value)
+  const proxyUrl = normalizeProxyUrl(value)
+  if (!proxyUrl) {
+    const name = target.protocol === 'http:' ? 'http_proxy' : 'https_proxy'
+    throw new Error(
+      `The ${name} (or ${name.toUpperCase()}) environment variable is not a supported proxy URL. ` +
+      'Use http://[user:password@]host:port or https://... with a hostname or IPv4 address.')
+  }
+
+  return proxyUrl
 }
 
 /**
@@ -101,6 +114,13 @@ export function normalizeProxyUrl(value: string): string | undefined {
   const candidate = value.includes('://') ? value : `http://${value}`
   try {
     const parsed = new URL(candidate)
+    // IPv6 literal proxies are not supported: hpagent passes the bracketed
+    // hostname ("[::1]") to http.request, which fails DNS lookup (ENOTFOUND).
+    // Use a hostname that resolves to the IPv6 address instead.
+    if (parsed.hostname.startsWith('[')) {
+      return undefined
+    }
+
     if (SUPPORTED_PROXY_PROTOCOLS.has(parsed.protocol) && parsed.hostname) {
       return candidate
     }
@@ -198,21 +218,15 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
 
 /**
  * Raw proxy setting for requests to the given target protocol:
- * - https targets: https_proxy, then http_proxy
+ * - https targets: https_proxy
  * - http targets:  http_proxy
+ * As in kubectl/oc (Go's httpproxy) and curl, https targets do not
+ * fall back to http_proxy.
  *
  * @internal Exported for tests only; use getProxyUrlFor instead.
  */
 export function readProxyEnv(targetProtocol = 'https:'): string | undefined {
-  const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy', 'http_proxy']
-  for (const name of names) {
-    const value = readEnv(name)
-    if (value) {
-      return value
-    }
-  }
-
-  return undefined
+  return readEnv(targetProtocol === 'http:' ? 'http_proxy' : 'https_proxy')
 }
 
 function readEnv(name: string): string | undefined {

@@ -15,8 +15,6 @@ const PROXY_ENV_KEYS = [
   'HTTPS_PROXY',
   'http_proxy',
   'HTTP_PROXY',
-  'all_proxy',
-  'ALL_PROXY',
   'no_proxy',
   'NO_PROXY',
 ]

@@ -115,14 +115,14 @@ export class KubeClient {
    * agent construction so the probe routes exactly like the API clients.
    */
   private async getHealthzAgents(cluster: Cluster): Promise<Pick<AxiosRequestConfig, 'httpAgent' | 'httpsAgent'>> {
-    // Build the config by hand.
     // Not loadDefaultKubeConfig(): the probe must not attach the kubeconfig
     // user's credentials, since auth is handled in requestKubeHealthz.
     const probeConfig = new KubeConfig()
 
     probeConfig.clusters = [{...cluster, name: 'healthz', skipTLSVerify: true}]
 
-    // A user with no credentials: the probe sends its own Authorization header.
+    // client-node applies skipTLSVerify/CA only when a user exists. This user has
+    // no credentials: the probe sets its own Authorization header.
     probeConfig.users = [{name: 'healthz'}]
     probeConfig.contexts = [{name: 'healthz', cluster: 'healthz', user: 'healthz'}]
     probeConfig.currentContext = 'healthz'
@@ -131,7 +131,7 @@ export class KubeClient {
     await probeConfig.applyToHTTPSOptions(opts)
 
     // The agent matches the cluster scheme, so set only that key; a cross-scheme
-    // redirect falls back to axios's default agent instead of failing.
+    // redirect falls back to axios's default agent (direct connection).
     return cluster.server.startsWith('https:') ? {httpsAgent: opts.agent} : {httpAgent: opts.agent}
   }
 
@@ -141,8 +141,8 @@ export class KubeClient {
     try {
       const config: AxiosRequestConfig = {
         // Disable axios's env-based proxy detection (proxy-from-env): its no_proxy
-        // rules differ from ours (no http_proxy fallback for https, no CIDR,
-        // no loopback bypass) and it ignores the kubeconfig proxy-url.
+        // rules differ from ours (no CIDR, no loopback bypass) and it ignores
+        // the kubeconfig proxy-url.
         proxy: false,
         timeout: 30_000,
         ...await this.getHealthzAgents(currentCluster),

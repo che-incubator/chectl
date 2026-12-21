@@ -46,9 +46,11 @@ describe('Proxy env helper', () => {
       expect(readProxyEnv('https:')).to.equal('http://lower:1')
     })
 
-    it('falls back to http_proxy for https targets', () => {
+    it('does not fall back to http_proxy for https targets (kubectl behavior)', () => {
       process.env.http_proxy = PROXY
-      expect(readProxyEnv('https:')).to.equal(PROXY)
+      expect(readProxyEnv('https:')).to.be.undefined
+      process.env.HTTP_PROXY = PROXY
+      expect(readProxyEnv('https:')).to.be.undefined
     })
 
     it('does not use https_proxy for http targets', () => {
@@ -84,6 +86,8 @@ describe('Proxy env helper', () => {
       expect(normalizeProxyUrl('ftp://proxy.corp:21')).to.be.undefined
       expect(normalizeProxyUrl('socks5h://proxy.corp:1080')).to.be.undefined
       expect(normalizeProxyUrl('http://')).to.be.undefined
+      expect(normalizeProxyUrl('http://[::1]:3128')).to.be.undefined
+      expect(normalizeProxyUrl('[2001:db8::1]:3128')).to.be.undefined
     })
   })
 
@@ -93,8 +97,37 @@ describe('Proxy env helper', () => {
       expect(getProxyUrlFor('https://api.example.com:6443')).to.equal('http://proxy.corp:3128')
     })
 
-    it('returns undefined for an invalid proxy setting instead of throwing', () => {
+    it('throws for an unusable proxy setting, naming the variable but not its value', () => {
+      for (const value of ['::::', 'socks5://user:s3cret@proxy.corp:1080', 'http://[::1]:3128']) {
+        process.env.https_proxy = value
+        let error: Error | undefined
+        try {
+          getProxyUrlFor('https://api.example.com:6443')
+        } catch (error_) {
+          error = error_ as Error
+        }
+
+        expect(error, value).to.be.instanceOf(Error)
+        expect(error!.message).to.contain('https_proxy')
+        expect(error!.message).to.not.contain(value)
+        expect(error!.message).to.not.contain('s3cret')
+      }
+    })
+
+    it('names http_proxy for an unusable setting used by an http target', () => {
+      process.env.http_proxy = '::::'
+      expect(() => getProxyUrlFor('http://api.example.com:8080')).to.throw(/http_proxy/)
+    })
+
+    it('does not throw for an unusable proxy setting when the target bypasses the proxy', () => {
       process.env.https_proxy = '::::'
+      process.env.no_proxy = 'api.example.com'
+      expect(getProxyUrlFor('https://api.example.com:6443')).to.be.undefined
+      expect(getProxyUrlFor('https://127.0.0.1:6443')).to.be.undefined
+    })
+
+    it('does not throw for an unusable http_proxy when the target is https', () => {
+      process.env.http_proxy = '::::'
       expect(getProxyUrlFor('https://api.example.com:6443')).to.be.undefined
     })
 
@@ -213,11 +246,6 @@ describe('Proxy env helper', () => {
       expect(shouldProxy('https://10.1.2.4:6443')).to.be.true
       expect(shouldProxy('https://192.168.2.3:6443')).to.be.true
     })
-
-    it('returns false when the proxy setting is invalid', () => {
-      process.env.https_proxy = '::::'
-      expect(shouldProxy('https://api.example.com:6443')).to.be.false
-    })
   })
 
   describe('applyProxyToKubeConfig', () => {
@@ -269,10 +297,36 @@ describe('Proxy env helper', () => {
       expect(kubeConfig.getCurrentCluster()!.proxyUrl).to.be.undefined
     })
 
-    it('leaves the current cluster untouched when the proxy setting is invalid', () => {
+    it('throws and leaves the cluster untouched when the proxy setting is invalid', () => {
       process.env.https_proxy = '::::'
       const kubeConfig = buildKubeConfig()
-      applyProxyToKubeConfig(kubeConfig)
+      expect(() => applyProxyToKubeConfig(kubeConfig)).to.throw(/https_proxy/)
+      expect(kubeConfig.getCurrentCluster()!.proxyUrl).to.be.undefined
+    })
+
+    it('updates only the named cluster', () => {
+      process.env.https_proxy = PROXY
+      const kubeConfig = new KubeConfig()
+      kubeConfig.loadFromOptions({
+        clusters: [
+          { name: 'current', server: 'https://current.example.com:6443' },
+          { name: 'other', server: 'https://other.example.com:6443' },
+        ],
+        users: [{ name: 'user' }],
+        contexts: [{ name: 'ctx', cluster: 'current', user: 'user' }],
+        currentContext: 'ctx',
+      })
+
+      applyProxyToKubeConfig(kubeConfig, 'other')
+
+      expect(kubeConfig.getCluster('other')!.proxyUrl).to.equal(PROXY)
+      expect(kubeConfig.getCluster('current')!.proxyUrl).to.be.undefined
+    })
+
+    it('does nothing for an unknown cluster name', () => {
+      process.env.https_proxy = PROXY
+      const kubeConfig = buildKubeConfig()
+      applyProxyToKubeConfig(kubeConfig, 'missing')
       expect(kubeConfig.getCurrentCluster()!.proxyUrl).to.be.undefined
     })
   })
