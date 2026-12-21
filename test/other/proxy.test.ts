@@ -183,9 +183,34 @@ describe('Proxy env helper', () => {
     })
 
     it('matches leading-dot and wildcard no_proxy entries', () => {
-      process.env.no_proxy = '.example.com,*.corp.net'
+      process.env.no_proxy = '.example.com,*.example.org'
       expect(shouldProxy('https://api.example.com')).to.be.false
-      expect(shouldProxy('https://api.corp.net')).to.be.false
+      expect(shouldProxy('https://api.example.org')).to.be.false
+    })
+
+    it('matches a bare no_proxy entry against the base domain and its subdomains', () => {
+      process.env.no_proxy = 'example.com'
+      expect(shouldProxy('https://example.com')).to.be.false
+      expect(shouldProxy('https://api.example.com')).to.be.false
+    })
+
+    it('does not match a leading-dot no_proxy entry against the base domain (kubectl behavior)', () => {
+      process.env.no_proxy = '.example.com'
+      expect(shouldProxy('https://example.com')).to.be.true
+      expect(shouldProxy('https://api.example.com')).to.be.false
+    })
+
+    it('does not match a wildcard no_proxy entry against the base domain (kubectl behavior)', () => {
+      process.env.no_proxy = '*.example.org'
+      expect(shouldProxy('https://example.org')).to.be.true
+      expect(shouldProxy('https://api.example.org')).to.be.false
+    })
+
+    it('matches a leading-dot no_proxy entry with a port only against that port of subdomains', () => {
+      process.env.no_proxy = '.example.com:6443'
+      expect(shouldProxy('https://api.example.com:6443')).to.be.false
+      expect(shouldProxy('https://example.com:6443')).to.be.true
+      expect(shouldProxy('https://api.example.com:8443')).to.be.true
     })
 
     it('does not match mid-label suffixes', () => {

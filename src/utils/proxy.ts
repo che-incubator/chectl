@@ -152,8 +152,9 @@ function readNoProxyEntries(): string[] {
 
 /**
  * Whether one no_proxy entry matches the target. Supported entry forms:
- * "*", "host", ".host" / "*.host" (the domain and its subdomains),
- * "host:port", an IP address, "[ipv6]:port", and CIDR ranges ("10.0.0.0/8").
+ * "*", "host" (the domain and its subdomains), ".host" / "*.host" (subdomains
+ * only, like Go's httpproxy and kubectl), "host:port", an IP address,
+ * "[ipv6]:port", and CIDR ranges ("10.0.0.0/8").
  */
 function matchesNoProxyEntry(host: string, port: string, entry: string): boolean {
   if (entry === '*') {
@@ -212,7 +213,13 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
     return address.check(host, hostFamily)
   }
 
+  // A leading "." or "*." matches subdomains only, never the base domain,
+  // matching Go's httpproxy and kubectl.
+  const subdomainsOnly = /^[.*]/.test(entryHost)
   entryHost = entryHost.replace(/^\*?\./, '')
+  if (subdomainsOnly) {
+    return host.endsWith(`.${entryHost}`)
+  }
   return host === entryHost || host.endsWith(`.${entryHost}`)
 }
 
