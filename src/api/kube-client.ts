@@ -124,13 +124,15 @@ export class KubeClient {
 
     // A user with no credentials: the probe sends its own Authorization header.
     probeConfig.users = [{name: 'healthz'}]
-    probeConfig.contexts = [{name: 'healthz', cluster: cluster.name!, user: 'healthz'}]
+    probeConfig.contexts = [{name: 'healthz', cluster: 'healthz', user: 'healthz'}]
     probeConfig.currentContext = 'healthz'
 
     const opts: https.RequestOptions = {}
     await probeConfig.applyToHTTPSOptions(opts)
 
-    return {httpAgent: opts.agent, httpsAgent: opts.agent}
+    // The agent matches the cluster scheme, so set only that key; a cross-scheme
+    // redirect falls back to axios's default agent instead of failing.
+    return cluster.server.startsWith('https:') ? {httpsAgent: opts.agent} : {httpAgent: opts.agent}
   }
 
   async requestKubeHealthz(currentCluster: Cluster, token?: string) {

@@ -33,13 +33,17 @@ export function loadDefaultKubeConfig(): KubeConfig {
 }
 
 /**
- * Route the current cluster's API traffic through the proxy from the
- * environment by setting its kubeconfig proxy-url. @kubernetes/client-node
+ * Route a cluster's API traffic through the proxy from the environment
+ * by setting its kubeconfig proxy-url. @kubernetes/client-node
  * uses proxy-url for REST calls, watches and websocket exec/attach.
  * An explicit proxy-url in the kubeconfig wins over the environment.
+ *
+ * @param kubeConfig the kubeconfig to update in place
+ * @param clusterName the cluster to update; defaults to the current context's cluster.
+ * Does nothing when the cluster is not found.
  */
-export function applyProxyToKubeConfig(kubeConfig: KubeConfig): void {
-  const cluster = kubeConfig.getCurrentCluster()
+export function applyProxyToKubeConfig(kubeConfig: KubeConfig, clusterName?: string): void {
+  const cluster = clusterName === undefined ? kubeConfig.getCurrentCluster() : kubeConfig.getCluster(clusterName)
   if (!cluster || cluster.proxyUrl) {
     return
   }
@@ -90,6 +94,8 @@ function bypassesProxy(target: URL): boolean {
 /**
  * Normalize a proxy setting into a URL @kubernetes/client-node
  * can use, or undefined when it is not usable.
+ *
+ * @internal Exported for tests only; use getProxyUrlFor instead.
  */
 export function normalizeProxyUrl(value: string): string | undefined {
   const candidate = value.includes('://') ? value : `http://${value}`
@@ -194,6 +200,8 @@ function matchesNoProxyEntry(host: string, port: string, entry: string): boolean
  * Raw proxy setting for requests to the given target protocol:
  * - https targets: https_proxy, then http_proxy
  * - http targets:  http_proxy
+ *
+ * @internal Exported for tests only; use getProxyUrlFor instead.
  */
 export function readProxyEnv(targetProtocol = 'https:'): string | undefined {
   const names = targetProtocol === 'http:' ? ['http_proxy'] : ['https_proxy', 'http_proxy']
