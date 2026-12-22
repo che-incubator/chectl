@@ -65,6 +65,7 @@ import {V1Certificate} from './types/cert-manager'
 import {CatalogSource, ClusterServiceVersion, InstallPlan, Subscription} from './types/olm'
 import {EclipseChe} from '../tasks/installers/eclipse-che/eclipse-che'
 import {CheCluster} from './types/che-cluster'
+import {loadDefaultKubeConfig} from '../utils/proxy'
 
 export class KubeClient {
   private readonly kubeConfig
@@ -72,8 +73,7 @@ export class KubeClient {
   private constructor(
     protected readonly podWaitTimeout: number,
     protected readonly podReadyTimeout: number) {
-    this.kubeConfig = new KubeConfig()
-    this.kubeConfig.loadFromDefault()
+    this.kubeConfig = loadDefaultKubeConfig()
   }
 
   static getInstance(): KubeClient {
@@ -107,15 +107,45 @@ export class KubeClient {
     }
   }
 
+  /**
+   * The http(s) agents for the healthz probe.
+   *
+   * The cluster already carries a resolved proxyUrl when it gets here, so no
+   * proxy resolution happens in this shim: it only reuses client-node's own
+   * agent construction so the probe routes exactly like the API clients.
+   */
+  private async getHealthzAgents(cluster: Cluster): Promise<Pick<AxiosRequestConfig, 'httpAgent' | 'httpsAgent'>> {
+    // Not loadDefaultKubeConfig(): the probe must not attach the kubeconfig
+    // user's credentials, since auth is handled in requestKubeHealthz.
+    const probeConfig = new KubeConfig()
+
+    probeConfig.clusters = [{...cluster, name: 'healthz', skipTLSVerify: true}]
+
+    // client-node applies skipTLSVerify/CA only when a user exists. This user has
+    // no credentials: the probe sets its own Authorization header.
+    probeConfig.users = [{name: 'healthz'}]
+    probeConfig.contexts = [{name: 'healthz', cluster: 'healthz', user: 'healthz'}]
+    probeConfig.currentContext = 'healthz'
+
+    const opts: https.RequestOptions = {}
+    await probeConfig.applyToHTTPSOptions(opts)
+
+    // The agent matches the cluster scheme, so set only that key; a cross-scheme
+    // redirect falls back to axios's default agent (direct connection).
+    return cluster.server.startsWith('https:') ? {httpsAgent: opts.agent} : {httpAgent: opts.agent}
+  }
+
   async requestKubeHealthz(currentCluster: Cluster, token?: string) {
     const endpoint = `${currentCluster.server}/healthz`
 
     try {
       const config: AxiosRequestConfig = {
-        httpsAgent: new https.Agent({
-          rejectUnauthorized: false,
-          requestCert: true,
-        }),
+        // Disable axios's env-based proxy detection (proxy-from-env): its no_proxy
+        // rules differ from ours (no CIDR, no loopback bypass) and it ignores
+        // the kubeconfig proxy-url.
+        proxy: false,
+        timeout: 30_000,
+        ...await this.getHealthzAgents(currentCluster),
       }
 
       if (token) {
