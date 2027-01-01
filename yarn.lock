@@ -4466,7 +4466,7 @@ __metadata:
     jest: "npm:^30.5.2"
     listr: "npm:^0.14.3"
     lodash: "npm:^4.18.1"
-    node-forge: "npm:^1.5.0"
+    node-forge: "npm:^1.6.0"
     node-notifier: "npm:^11.0.0"
     oclif: "npm:^3"
     protocol-registry: "npm:^2.0.0"
@@ -9156,10 +9156,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-forge@npm:^1.5.0":
-  version: 1.5.0
-  resolution: "node-forge@npm:1.5.0"
-  checksum: 10c0/bdde87875077b7c970de1c460446a2b0658818ee6e8da98de1dc249c6ee897eb5c9784918e2e506e629765976bfd526f541a90fdd571adcd9998d6a91473285d
+"node-forge@npm:^1.6.0":
+  version: 1.6.0
+  resolution: "node-forge@npm:1.6.0"
+  checksum: 10c0/6e8cea5f682c340e8723e6e3bb2b94c20e430f6f40d5f2de729621e9549c394710ed45de78f1ba1e070317f40e3d74f47da64dad93ee8890d850ae1874d348fe
   languageName: node
   linkType: hard
 
